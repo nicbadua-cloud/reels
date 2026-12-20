@@ -20,6 +20,7 @@
     -webkit-overflow-scrolling:touch; overscroll-behavior:contain; scrollbar-width:none; }
   #feed::-webkit-scrollbar { display:none; }
   /* the one shared video player sits behind the (transparent) swipe feed */
+  #poster { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; background:#000; z-index:0; opacity:0; }
   #player { position:fixed; inset:0; width:100%; height:100%; border:0; background:#000; z-index:0;
     opacity:0; transition:opacity .2s; }
   /* feed is above the player; its bottom-right corner is cut out so taps there reach YouTube's Skip Ad button */
@@ -112,6 +113,7 @@
 </style>
 </head>
 <body>
+<img id="poster" alt="">
 <iframe id="player" title="Video" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <div id="feed"></div>
 <div id="empty">Tap the + in the top right and paste a YouTube link</div>
@@ -162,6 +164,7 @@
 
   /* ---------- one shared player ---------- */
   var player = document.getElementById('player');
+  var poster = document.getElementById('poster');   // thumbnail shown while the next video loads
   var active = null;        // slide currently on screen
   var ready = false;        // true once the player has started talking to us
   var currentId = null;     // video the player is showing
@@ -174,7 +177,10 @@
     try { player.contentWindow.postMessage(JSON.stringify({ event:'command', func:func, args:args || [] }), '*'); } catch (e) {}
   }
   function kick() { [0, 350, 1000].forEach(function (t) { setTimeout(function () { cmd('playVideo'); }, t); }); }
-  function reveal() { clearTimeout(showTimer); player.style.opacity = 1; }
+  function reveal() {
+    clearTimeout(showTimer); player.style.opacity = 1;
+    clearTimeout(reveal.t); reveal.t = setTimeout(function () { poster.style.opacity = 0; }, 260);
+  }
   function setMute(m) { playerMuted = m; cmd(m ? 'mute' : 'unMute'); }
 
   function embedSrc(id) {
@@ -200,6 +206,8 @@
     userPaused = false; mutedFallback = false; tried = false;
     clearTimeout(showTimer); clearTimeout(checkTimer);
     currentId = id;
+    clearTimeout(reveal.t);
+    poster.src = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'; poster.style.opacity = 1;
     player.style.opacity = 0;
     showTimer = setTimeout(reveal, 3500);   // never leave the screen black for long
     if (!player.getAttribute('src')) { ready = false; srcId = id; playerMuted = !soundOn; player.src = embedSrc(id); checkTimer = setTimeout(rescue, 3000); return; }
@@ -213,6 +221,7 @@
     clearTimeout(showTimer); clearTimeout(checkTimer);
     cmd('stopVideo');
     currentId = null; playerState = 5;
+    clearTimeout(reveal.t); poster.style.opacity = 0;
     player.style.opacity = 0;
   }
 
@@ -260,13 +269,13 @@
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
-      if (en.isIntersecting && en.intersectionRatio > 0.6) {
+      if (en.isIntersecting && en.intersectionRatio > 0.5) {
         active = en.target;
         Array.prototype.forEach.call(feed.children, function (x) { x.classList.remove('paused'); });
         playId(active.dataset.id);
       }
     });
-  }, { threshold: [0, 0.6, 1] });
+  }, { threshold: [0, 0.5, 1] });
 
   function makeSlide(id) {
     var s = document.createElement('section');
