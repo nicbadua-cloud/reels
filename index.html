@@ -101,27 +101,68 @@
     return m ? m[1] : null;
   }
 
-  function cmd(frame, func) {
-    try { frame.contentWindow.postMessage(JSON.stringify({ event:'command', func:func, args:[] }), '*'); } catch (e) {}
+  function cmd(frame, func, args) {
+    try { frame.contentWindow.postMessage(JSON.stringify({ event:'command', func:func, args:args || [] }), '*'); } catch (e) {}
+  }
+  function kick(f) { [0, 350, 1000].forEach(function (t) { setTimeout(function () { cmd(f, 'playVideo'); }, t); }); }
+  // stop a video and throw its player away; it reloads fresh from 0:00 next time it is needed
+  function unloadSlide(s) {
+    s.dataset.on = '';
+    s.querySelector('iframe').src = 'about:blank';
+    var i = loaded.indexOf(s); if (i > -1) loaded.splice(i, 1);
   }
 
-  function src(id) {
+  function src(id, auto) {
     return 'https://www.youtube-nocookie.com/embed/' + id +
-      '?autoplay=1&mute=1&loop=1&playlist=' + id +
+      '?autoplay=' + (auto ? 1 : 0) + '&mute=1&loop=1&playlist=' + id +
       '&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1';
+  }
+
+  var active = null;
+  var loaded = [];   // slides with a loaded player, least recently used first
+
+  function ensureLoaded(s, auto) {
+    var f = s.querySelector('iframe');
+    if (s.dataset.on !== '1') { s.dataset.on = '1'; f.src = src(s.dataset.id, auto); }
+    var i = loaded.indexOf(s); if (i > -1) loaded.splice(i, 1);
+    loaded.push(s);
+  }
+
+  function activate(s) {
+    s.classList.remove('paused');
+    delete s.dataset.recovered;
+    var f = s.querySelector('iframe');
+    if (s.dataset.on !== '1') { ensureLoaded(s, true); return; }   // a fresh load starts at 0:00 and autoplays
+    ensureLoaded(s, true);
+    if (soundOn) cmd(f, 'unMute');
+    kick(f);
   }
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
-      var s = en.target, f = s.querySelector('iframe');
+      var s = en.target;
       if (en.isIntersecting && en.intersectionRatio > 0.6) {
-        s.classList.remove('paused');
-        if (!f.getAttribute('src')) f.src = src(s.dataset.id);
-      } else if (f.getAttribute('src')) {
-        f.removeAttribute('src');   // unload when off screen so only one video plays
+        if (active && active !== s) unloadSlide(active);
+        active = s;
+        activate(s);
+        var n = s.nextElementSibling, p = s.previousElementSibling;
+        if (n) ensureLoaded(n, false);   // preload neighbours so the next swipe starts fast
+        if (p) ensureLoaded(p, false);
       }
     });
   }, { threshold: [0, 0.6, 1] });
+
+  // if the browser refuses to start a video with sound, drop to muted and play
+  window.addEventListener('message', function (e) {
+    if (typeof e.origin !== 'string' || e.origin.indexOf('youtube') < 0) return;
+    var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+    if (!d || d.event !== 'onStateChange' || d.info !== 2 || !active) return;
+    var f = active.querySelector('iframe');
+    if (e.source !== f.contentWindow) return;
+    if (active.classList.contains('paused') || active.dataset.recovered) return;
+    active.dataset.recovered = '1';
+    cmd(f, 'mute'); kick(f);
+  });
 
   function makeSlide(id) {
     var s = document.createElement('section');
@@ -131,8 +172,12 @@
     f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     f.title = 'Video';
     f.addEventListener('load', function () {
-      if (!f.getAttribute('src')) return;
-      if (soundOn) { setTimeout(function () { cmd(f, 'unMute'); cmd(f, 'playVideo'); }, 600); }
+      if (s.dataset.on !== '1') return;
+      try { f.contentWindow.postMessage(JSON.stringify({ event:'listening', id:1, channel:'widget' }), '*'); } catch (e) {}
+      if (s === active) {
+        if (soundOn) setTimeout(function () { cmd(f, 'unMute'); }, 500);
+        kick(f);
+      }
     });
     var sh = document.createElement('div'); sh.className = 'shield';
     var pz = document.createElement('div'); pz.className = 'pause';
@@ -148,6 +193,7 @@
 
   function render() {
     io.disconnect();
+    active = null; loaded = [];
     feed.innerHTML = '';
     // with 2+ videos, add a copy of the last one before the first and a copy of the first after the last,
     // so swiping past either end lands on a copy and then silently jumps to the real one
