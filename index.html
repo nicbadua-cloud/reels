@@ -183,14 +183,6 @@
     var f = s.querySelector('iframe');
     if (s.dataset.on !== '1') { ensureLoaded(s, true); }   // a fresh load starts at 0:00 and autoplays
     else { ensureLoaded(s, true); kick(f); }
-    // watchdog: if the player reports it is stuck after 2.5s, reload it fresh once
-    setTimeout(function () {
-      if (s !== active || s.classList.contains('paused') || s.dataset.retried) return;
-      if (s.dataset.state === undefined || ['1', '3'].indexOf(s.dataset.state) > -1) return;
-      s.dataset.retried = '1';
-      s.dataset.on = ''; s.dataset.state = '';
-      ensureLoaded(s, true);
-    }, 2500);
   }
 
   var io = new IntersectionObserver(function (entries) {
