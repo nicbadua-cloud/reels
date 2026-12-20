@@ -19,9 +19,14 @@
   #feed { position:fixed; inset:0; overflow-y:scroll; scroll-snap-type:y mandatory;
     -webkit-overflow-scrolling:touch; overscroll-behavior:contain; scrollbar-width:none; }
   #feed::-webkit-scrollbar { display:none; }
+  /* the one shared video player sits behind the (transparent) swipe feed */
+  #player { position:fixed; inset:0; width:100%; height:100%; border:0; background:#000; z-index:0;
+    opacity:0; transition:opacity .2s; }
+  /* feed is above the player; its bottom-right corner is cut out so taps there reach YouTube's Skip Ad button */
+  #feed { z-index:1; -webkit-clip-path:polygon(0 0,100% 0,100% 66%,62% 66%,62% 100%,0 100%);
+    clip-path:polygon(0 0,100% 0,100% 66%,62% 66%,62% 100%,0 100%); }
   .slide { position:relative; height:100vh; height:100dvh; width:100%; scroll-snap-align:start;
-    scroll-snap-stop:always; background:#000; }
-  .slide iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
+    scroll-snap-stop:always; }
   /* transparent layer so swipes scroll the feed instead of the embedded player */
   .shield { position:absolute; inset:0; z-index:2;
     /* leave the bottom-right corner open so taps reach YouTube's Skip Ad button */
@@ -38,10 +43,47 @@
   #add svg { width:20px; height:20px; stroke:#fff; stroke-width:2.4; stroke-linecap:round; fill:none; }
   #add:active, #fs:active { transform:scale(.92); }
   #fs { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
-    right:calc(env(safe-area-inset-right,0px) + 66px); width:40px; height:40px; border-radius:50%;
+    right:calc(env(safe-area-inset-right,0px) + 116px); width:40px; height:40px; border-radius:50%;
     border:0; background:var(--btn); display:none; align-items:center; justify-content:center;
     -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
   #fs svg { width:20px; height:20px; stroke:#fff; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #menuBtn { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
+    right:calc(env(safe-area-inset-right,0px) + 16px); width:40px; height:40px; border-radius:50%;
+    border:0; background:var(--btn); display:flex; align-items:center; justify-content:center;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
+  #menuBtn:active { transform:scale(.92); }
+  #menuBtn svg { width:20px; height:20px; stroke:#fff; stroke-width:2.2; stroke-linecap:round; fill:none; }
+  #lockBtn { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
+    left:calc(env(safe-area-inset-left,0px) + 16px); width:40px; height:40px; border-radius:50%;
+    border:0; background:var(--btn); display:flex; align-items:center; justify-content:center;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
+  #lockBtn.on { background:rgba(255,255,255,.4); }
+  #lockBtn:active { transform:scale(.92); }
+  #lockBtn svg { width:20px; height:20px; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #closeBtn { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
+    left:calc(env(safe-area-inset-left,0px) + 66px); width:40px; height:40px; border-radius:50%;
+    border:0; background:var(--btn); display:none; align-items:center; justify-content:center;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
+  #closeBtn:active { transform:scale(.92); }
+  #closeBtn svg { width:18px; height:18px; stroke:#fff; stroke-width:2.4; stroke-linecap:round; fill:none; }
+  #menuBack { position:fixed; inset:0; z-index:11; display:none; }
+  /* everything now lives in the menu; the separate buttons stay in the page only so the menu can use them */
+  #add, #fs, #lockBtn, #closeBtn { display:none !important; }
+  #menuPanel { position:absolute; top:calc(env(safe-area-inset-top,0px) + 62px);
+    right:calc(env(safe-area-inset-right,0px) + 16px); min-width:170px; background:var(--panel);
+    border:1px solid var(--line); border-radius:14px; padding:6px; }
+  #menuPanel button { display:block; width:100%; text-align:left; border:0; background:none; color:#fff;
+    font-size:16px; padding:12px 14px; border-radius:9px; cursor:pointer; }
+  #menuPanel button.on { background:rgba(255,255,255,.12); }
+  #grid { position:fixed; inset:0; z-index:8; display:none; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    background:#000; align-content:start; --gap:8px; gap:var(--gap);
+    /* 3 columns x 2 rows fill the screen in landscape (2 x 3 in portrait), so 6 thumbnails show before any scrolling */
+    grid-template-columns:repeat(3,1fr); grid-auto-rows:calc((100% - var(--gap)) / 2);
+    padding:calc(env(safe-area-inset-top,0px) + 66px) 12px calc(env(safe-area-inset-bottom,0px) + 12px); }
+  @media (orientation:portrait) { #grid { grid-template-columns:repeat(2,1fr); grid-auto-rows:calc((100% - var(--gap) * 2) / 3); } }
+  .thumb { padding:0; border:0; border-radius:10px; overflow:hidden; width:100%; height:100%; background:#1c1c1e; cursor:pointer; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb:active { opacity:.7; }
   #empty { position:fixed; inset:0; display:none; align-items:center; justify-content:center;
     text-align:center; color:rgba(255,255,255,.7); font-size:18px; padding:40px; pointer-events:none; }
   #sheet { position:fixed; inset:0; z-index:20; display:none; align-items:flex-start; justify-content:flex-end;
@@ -60,14 +102,22 @@
   .item { display:flex; align-items:center; gap:10px; padding:9px 2px; border-top:1px solid var(--line); font-size:14px; }
   .item span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:rgba(255,255,255,.75); }
   .item button { border:0; background:none; color:#ff6961; font-size:14px; cursor:pointer; padding:4px 6px; }
+  .item button.rn { color:var(--accent); }
+  .item input { padding:7px 10px; }
   .done { display:block; width:100%; margin-top:10px; border:0; background:none; color:rgba(255,255,255,.6);
     font-size:15px; padding:8px; cursor:pointer; }
 </style>
 </head>
 <body>
+<iframe id="player" title="Video" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <div id="feed"></div>
 <div id="empty">Tap the + in the top right and paste a YouTube link</div>
 <button id="add" aria-label="Add YouTube link"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+<button id="closeBtn" aria-label="Close video"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+<button id="lockBtn" aria-label="Lock to this video"><svg viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="8" rx="2"/><path id="lockPath" d="M7 9V6a3 3 0 0 1 5.6-1.5"/></svg></button>
+<div id="grid"></div>
+<button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
+<div id="menuBack"><div id="menuPanel"></div></div>
 <button id="fs" aria-label="Full screen"><svg viewBox="0 0 20 20"><path id="fsPath" d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
 
 <div id="sheet">
@@ -91,8 +141,13 @@
   var ids = [];          // newest first
   var soundOn = false;
 
-  function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) ids = v; } catch (e) {} }
+  var names = {};   // optional custom name per video id, shown only in the Add video list
+  function load() {
+    try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) ids = v; } catch (e) {}
+    try { var nm = JSON.parse(localStorage.getItem(KEY + '-names') || '{}'); if (nm && typeof nm === 'object') names = nm; } catch (e) {}
+  }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) {} }
+  function persistNames() { try { localStorage.setItem(KEY + '-names', JSON.stringify(names)); } catch (e) {} }
 
   function parseId(s) {
     s = (s || '').trim();
@@ -101,99 +156,129 @@
     return m ? m[1] : null;
   }
 
-  function cmd(frame, func, args) {
-    try { frame.contentWindow.postMessage(JSON.stringify({ event:'command', func:func, args:args || [] }), '*'); } catch (e) {}
-  }
-  function kick(f) { [0, 350, 1000].forEach(function (t) { setTimeout(function () { cmd(f, 'playVideo'); }, t); }); }
-  // stop a video and throw its player away; it reloads fresh from 0:00 next time it is needed
-  function unloadSlide(s) {
-    s.dataset.on = '';
-    s.querySelector('iframe').src = 'about:blank';
-    var i = loaded.indexOf(s); if (i > -1) loaded.splice(i, 1);
-  }
+  /* ---------- one shared player ---------- */
+  var player = document.getElementById('player');
+  var active = null;        // slide currently on screen
+  var ready = false;        // true once the player has started talking to us
+  var currentId = null;     // video the player is showing
+  var srcId = null;         // video named in the player's first page load
+  var playerState = null;   // last state YouTube reported
+  var userPaused = false, mutedFallback = false, tried = false, playerMuted = true, refusals = 0;
+  var showTimer = null, checkTimer = null;
 
-  function src(id, auto) {
+  function cmd(func, args) {
+    try { player.contentWindow.postMessage(JSON.stringify({ event:'command', func:func, args:args || [] }), '*'); } catch (e) {}
+  }
+  function kick() { [0, 350, 1000].forEach(function (t) { setTimeout(function () { cmd('playVideo'); }, t); }); }
+  function reveal() { clearTimeout(showTimer); player.style.opacity = 1; }
+  function setMute(m) { playerMuted = m; cmd(m ? 'mute' : 'unMute'); }
+
+  function embedSrc(id) {
+    var o = (location.origin && location.origin !== 'null') ? '&origin=' + encodeURIComponent(location.origin) : '';
     return 'https://www.youtube-nocookie.com/embed/' + id +
-      '?autoplay=' + (auto ? 1 : 0) + '&mute=1&loop=1&playlist=' + id +
-      '&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1';
+      '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1' + o;
   }
 
-  var active = null;
-  var loaded = [];   // slides with a loaded player, least recently used first
+  player.addEventListener('load', function () {
+    if (!player.getAttribute('src')) return;
+    var tries = 0;
+    (function hello() {      // keep saying hello until the player answers
+      if (ready || tries++ > 24) return;
+      try { player.contentWindow.postMessage(JSON.stringify({ event:'listening', id:1, channel:'widget' }), '*'); } catch (e) {}
+      setTimeout(hello, 250);
+    })();
+    kick();
+  });
 
-  function ensureLoaded(s, auto) {
-    var f = s.querySelector('iframe');
-    if (s.dataset.on !== '1') { s.dataset.on = '1'; f.src = src(s.dataset.id, auto); }
-    var i = loaded.indexOf(s); if (i > -1) loaded.splice(i, 1);
-    loaded.push(s);
+  // show a video from 0:00 in the shared player
+  function playId(id) {
+    if (id === currentId) return;     // same video (e.g. the loop-around jump): carry on
+    userPaused = false; mutedFallback = false; tried = false;
+    clearTimeout(showTimer); clearTimeout(checkTimer);
+    currentId = id;
+    player.style.opacity = 0;
+    showTimer = setTimeout(reveal, 3500);   // never leave the screen black for long
+    if (!player.getAttribute('src')) { ready = false; srcId = id; player.src = embedSrc(id); checkTimer = setTimeout(rescue, 3000); return; }
+    if (!ready) return;               // loads as soon as the player is ready
+    cmd('loadVideoById', [id, 0]);
+    kick();
+    checkTimer = setTimeout(rescue, 1500);
   }
 
-  function activate(s) {
-    s.classList.remove('paused');
-    delete s.dataset.recovered;
-    var f = s.querySelector('iframe');
-    if (s.dataset.on !== '1') { ensureLoaded(s, true); return; }   // a fresh load starts at 0:00 and autoplays
-    ensureLoaded(s, true);
-    if (soundOn) cmd(f, 'unMute');
-    kick(f);
+  function stopPlayer() {
+    clearTimeout(showTimer); clearTimeout(checkTimer);
+    cmd('stopVideo');
+    currentId = null; playerState = 5;
+    player.style.opacity = 0;
   }
+
+  // nudge a video that is slow to start; ads can take a few seconds, so don't touch the sound early
+  function rescue(late) {
+    if (!active || userPaused || playerState === null) return;
+    if (playerState === 1 || playerState === 3) return;
+    if (late === true) { mutedFallback = true; setMute(true); }
+    kick();
+    if (late !== true) checkTimer = setTimeout(function () { rescue(true); }, 4500);
+  }
+
+  function stateOf(d) {
+    if (d.event === 'onStateChange' && typeof d.info === 'number') return d.info;
+    if (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number') return d.info.playerState;
+    return null;
+  }
+  window.addEventListener('message', function (e) {
+    if (typeof e.origin !== 'string' || e.origin.indexOf('youtube') < 0) return;
+    if (e.source !== player.contentWindow) return;
+    var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+    if (!d) return;
+    if (!ready) {
+      ready = true;
+      if (currentId && currentId !== srcId) { cmd('loadVideoById', [currentId, 0]); kick(); checkTimer = setTimeout(rescue, 1500); }
+      srcId = null;
+    }
+    var st = stateOf(d);
+    if (st === null) return;
+    playerState = st;
+    if (st === 1) {
+      reveal();
+      if (soundOn && !tried && !mutedFallback && refusals < 2) { tried = true; setMute(false); }
+    } else if (st === 0) {
+      if (active && !userPaused) { cmd('seekTo', [0, true]); cmd('playVideo'); }   // loop
+    } else if (st === 2) {
+      // paused by itself right after we asked for sound: the iPad said no, so carry on muted
+      if (active && !userPaused && !mutedFallback) { mutedFallback = true; refusals++; setMute(true); kick(); }
+    }
+  });
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
-      var s = en.target;
       if (en.isIntersecting && en.intersectionRatio > 0.6) {
-        if (active && active !== s) unloadSlide(active);
-        active = s;
-        activate(s);
-        var n = s.nextElementSibling, p = s.previousElementSibling;
-        if (n) ensureLoaded(n, false);   // preload neighbours so the next swipe starts fast
-        if (p) ensureLoaded(p, false);
+        active = en.target;
+        Array.prototype.forEach.call(feed.children, function (x) { x.classList.remove('paused'); });
+        playId(active.dataset.id);
       }
     });
   }, { threshold: [0, 0.6, 1] });
 
-  // if the browser refuses to start a video with sound, drop to muted and play
-  window.addEventListener('message', function (e) {
-    if (typeof e.origin !== 'string' || e.origin.indexOf('youtube') < 0) return;
-    var d; try { d = JSON.parse(e.data); } catch (x) { return; }
-    if (!d || d.event !== 'onStateChange' || d.info !== 2 || !active) return;
-    var f = active.querySelector('iframe');
-    if (e.source !== f.contentWindow) return;
-    if (active.classList.contains('paused') || active.dataset.recovered) return;
-    active.dataset.recovered = '1';
-    cmd(f, 'mute'); kick(f);
-  });
-
   function makeSlide(id) {
     var s = document.createElement('section');
     s.className = 'slide'; s.dataset.id = id;
-    var f = document.createElement('iframe');
-    f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-    f.title = 'Video';
-    f.addEventListener('load', function () {
-      if (s.dataset.on !== '1') return;
-      try { f.contentWindow.postMessage(JSON.stringify({ event:'listening', id:1, channel:'widget' }), '*'); } catch (e) {}
-      if (s === active) {
-        if (soundOn) setTimeout(function () { cmd(f, 'unMute'); }, 500);
-        kick(f);
-      }
-    });
     var sh = document.createElement('div'); sh.className = 'shield';
     var pz = document.createElement('div'); pz.className = 'pause';
     pz.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
     sh.addEventListener('click', function () {
-      if (!soundOn) { soundOn = true; cmd(f, 'unMute'); cmd(f, 'playVideo'); return; }
-      if (s.classList.contains('paused')) { cmd(f, 'playVideo'); s.classList.remove('paused'); }
-      else { cmd(f, 'pauseVideo'); s.classList.add('paused'); }
+      // first tap (or a tap after the iPad forced muted playback) turns sound on; otherwise tap pauses / plays
+      if (playerMuted) { soundOn = true; refusals = 0; mutedFallback = false; setMute(false); cmd('playVideo'); return; }
+      if (userPaused) { userPaused = false; cmd('playVideo'); s.classList.remove('paused'); }
+      else { userPaused = true; cmd('pauseVideo'); s.classList.add('paused'); }
     });
-    s.appendChild(f); s.appendChild(sh); s.appendChild(pz);
+    s.appendChild(sh); s.appendChild(pz);
     return s;
   }
 
   function render() {
     io.disconnect();
-    active = null; loaded = [];
+    active = null;
     feed.innerHTML = '';
     // with 2+ videos, add a copy of the last one before the first and a copy of the first after the last,
     // so swiping past either end lands on a copy and then silently jumps to the real one
@@ -201,6 +286,7 @@
     seq.forEach(function (id) { var s = makeSlide(id); feed.appendChild(s); io.observe(s); });
     empty.style.display = ids.length ? 'none' : 'flex';
     renderList();
+    if (!ids.length) stopPlayer();
     goTo(ids.length > 1 ? 1 : 0);
   }
 
@@ -224,10 +310,27 @@
     list.innerHTML = '';
     ids.forEach(function (id, i) {
       var d = document.createElement('div'); d.className = 'item';
-      var t = document.createElement('span'); t.textContent = 'youtu.be/' + id;
+      var t = document.createElement('span'); t.textContent = names[id] || ('youtu.be/' + id);
+      var rn = document.createElement('button'); rn.textContent = 'Rename'; rn.className = 'rn';
+      rn.addEventListener('click', function () {
+        var inp = document.createElement('input');
+        inp.type = 'text'; inp.value = names[id] || ''; inp.placeholder = 'Name'; inp.maxLength = 60;
+        var done = false;
+        function save() {
+          if (done) return; done = true;
+          var v = inp.value.trim();
+          if (v) names[id] = v; else delete names[id];
+          persistNames(); renderList();
+        }
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
+        inp.addEventListener('blur', save);
+        d.replaceChild(inp, t);
+        rn.textContent = 'Save';
+        inp.focus();
+      });
       var b = document.createElement('button'); b.textContent = 'Remove';
-      b.addEventListener('click', function () { ids.splice(i, 1); persist(); render(); });
-      d.appendChild(t); d.appendChild(b); list.appendChild(d);
+      b.addEventListener('click', function () { delete names[id]; persistNames(); ids.splice(i, 1); persist(); refresh(); });
+      d.appendChild(t); d.appendChild(rn); d.appendChild(b); list.appendChild(d);
     });
   }
 
@@ -243,7 +346,7 @@
     soundOn = true;           // tapping Add is a user gesture
     link.value = '';
     closeSheet();
-    render();
+    refresh();
   }
 
   document.getElementById('add').addEventListener('click', openSheet);
@@ -273,6 +376,89 @@
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('webkitfullscreenchange', syncFs);
   }
+
+  /* menu: switch between the reels feed and a thumbnails-only grid */
+  var mode = 'reels', resumeIndex = 0;
+  var grid = document.getElementById('grid');
+  var closeBtn = document.getElementById('closeBtn');
+  var lockBtn = document.getElementById('lockBtn'), lockPath = document.getElementById('lockPath');
+  var locked = false;
+  function setLock(v) {
+    locked = v;
+    feed.style.overflowY = v ? 'hidden' : 'scroll';   // locked: swiping no longer changes the video
+    feed.style.touchAction = v ? 'none' : '';
+    lockBtn.classList.toggle('on', v);
+    lockPath.setAttribute('d', v ? 'M7 9V6a3 3 0 0 1 6 0v3' : 'M7 9V6a3 3 0 0 1 5.6-1.5');
+  }
+  lockBtn.addEventListener('click', function () { setLock(!locked); });
+  var menuBtn = document.getElementById('menuBtn'), menuBack = document.getElementById('menuBack');
+
+  function curIndex() {
+    var n = ids.length; if (n < 2) return 0;
+    var pos = Math.round(feed.scrollTop / feed.clientHeight);
+    return ((pos - 1) % n + n) % n;
+  }
+  function renderGrid() {
+    grid.innerHTML = '';
+    ids.forEach(function (id, i) {
+      var b = document.createElement('button'); b.className = 'thumb'; b.setAttribute('aria-label', 'Play video ' + (i + 1));
+      var im = document.createElement('img'); im.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; im.alt = ''; im.loading = 'lazy';
+      b.appendChild(im);
+      b.addEventListener('click', function () { soundOn = true; showReels(i, true); });
+      grid.appendChild(b);
+    });
+    empty.style.display = ids.length ? 'none' : 'flex';
+    renderList();
+  }
+  function showGrid() {
+    if (mode === 'grid') return;
+    resumeIndex = curIndex();
+    mode = 'grid';
+    closeBtn.style.display = 'none';
+    lockBtn.style.display = 'none'; setLock(false);
+    io.disconnect(); active = null; feed.innerHTML = ''; stopPlayer();   // stops any playing video
+    grid.style.display = 'grid';
+    renderGrid();
+  }
+  function showReels(i, viewer) {
+    mode = 'reels';
+    closeBtn.style.display = viewer ? 'flex' : 'none';
+    lockBtn.style.display = 'flex';
+    grid.style.display = 'none';
+    render();
+    var n = ids.length;
+    var idx = (typeof i === 'number') ? i : resumeIndex;
+    if (idx >= n) idx = 0;
+    goTo(n > 1 ? idx + 1 : 0);
+  }
+  function refresh() { if (mode === 'grid') renderGrid(); else render(); }
+
+  function menuItems() {
+    var items = [];
+    items.push({ label: 'Reels', on: mode === 'reels', run: function () { if (mode === 'grid') showReels(); } });
+    items.push({ label: 'Thumbnails', on: mode === 'grid', run: showGrid });
+    items.push({ label: 'Add video', run: openSheet });
+    if (mode === 'reels') items.push({ label: locked ? 'Unlock swiping' : 'Lock to this video', run: function () { setLock(!locked); } });
+    if (mode === 'reels' && closeBtn.style.display === 'flex') items.push({ label: 'Close video', run: showGrid });
+    if (reqFs && !standalone) items.push({ label: inFs() ? 'Exit full screen' : 'Full screen', run: function () { fsBtn.click(); } });
+    return items;
+  }
+  function setMenu(open) {
+    menuBack.style.display = open ? 'block' : 'none';
+    if (!open) return;
+    var panel = document.getElementById('menuPanel');
+    panel.innerHTML = '';
+    menuItems().forEach(function (it) {
+      var b = document.createElement('button');
+      b.textContent = it.label;
+      if (it.on) b.className = 'on';
+      b.addEventListener('click', function () { setMenu(false); it.run(); });
+      panel.appendChild(b);
+    });
+  }
+  menuBtn.addEventListener('click', function () { setMenu(menuBack.style.display !== 'block'); });
+  closeBtn.addEventListener('click', function () { showGrid(); });
+  menuBack.addEventListener('click', function (e) { if (e.target === menuBack) setMenu(false); });
 
   load(); render();
 })();
