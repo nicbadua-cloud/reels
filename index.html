@@ -180,7 +180,7 @@
   var player = document.getElementById('player');
   var poster = document.getElementById('poster');   // thumbnail shown while the next video loads
   var hint = document.getElementById('soundHint'), pauseIcon = document.getElementById('pauseIcon');
-  function updateHint() { hint.classList.toggle('on', !!(playerMuted && playerState === 1 && active && !userPaused)); }
+  function updateHint() { hint.classList.toggle('on', !!(playerMuted && active && !userPaused && currentId)); }
   var active = null;        // slide currently on screen
   var ready = false;        // true once the player has started talking to us
   var currentId = null;     // video the player is showing
@@ -242,12 +242,10 @@
   }
 
   // nudge a video that is slow to start; ads can take a few seconds, so don't touch the sound early
-  function rescue(late) {
+  function rescue() {
     if (!active || userPaused || playerState === null) return;
     if (playerState === 1 || playerState === 3) return;
-    if (late === true) { mutedFallback = true; lateMuted = true; setMute(true); }
-    kick();
-    if (late !== true) checkTimer = setTimeout(function () { rescue(true); }, 4500);
+    kick();   // just nudge; never touch the sound here (ads don't report their state reliably)
   }
 
   function stateOf(d) {
@@ -319,6 +317,7 @@
       pauseIcon.classList.remove('on'); setMute(false); cmd('playVideo'); return;
     }
     if (userPaused) { userPaused = false; cmd('playVideo'); pauseIcon.classList.remove('on'); }
+    else if (playerState !== 1 && playerState !== 3) { cmd('playVideo'); }   // stuck or in an ad: a tap means play
     else { userPaused = true; cmd('pauseVideo'); pauseIcon.classList.add('on'); }
     updateHint();
   }
