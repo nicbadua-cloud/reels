@@ -97,6 +97,8 @@
   .item { display:flex; align-items:center; gap:10px; padding:9px 2px; border-top:1px solid var(--line); font-size:14px; }
   .item span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:rgba(255,255,255,.75); }
   .item button { border:0; background:none; color:#ff6961; font-size:14px; cursor:pointer; padding:4px 6px; }
+  .item button.rn { color:var(--accent); }
+  .item input { padding:7px 10px; }
   .done { display:block; width:100%; margin-top:10px; border:0; background:none; color:rgba(255,255,255,.6);
     font-size:15px; padding:8px; cursor:pointer; }
 </style>
@@ -133,8 +135,13 @@
   var ids = [];          // newest first
   var soundOn = false;
 
-  function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) ids = v; } catch (e) {} }
+  var names = {};   // optional custom name per video id, shown only in the Add video list
+  function load() {
+    try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) ids = v; } catch (e) {}
+    try { var nm = JSON.parse(localStorage.getItem(KEY + '-names') || '{}'); if (nm && typeof nm === 'object') names = nm; } catch (e) {}
+  }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) {} }
+  function persistNames() { try { localStorage.setItem(KEY + '-names', JSON.stringify(names)); } catch (e) {} }
 
   function parseId(s) {
     s = (s || '').trim();
@@ -285,10 +292,27 @@
     list.innerHTML = '';
     ids.forEach(function (id, i) {
       var d = document.createElement('div'); d.className = 'item';
-      var t = document.createElement('span'); t.textContent = 'youtu.be/' + id;
+      var t = document.createElement('span'); t.textContent = names[id] || ('youtu.be/' + id);
+      var rn = document.createElement('button'); rn.textContent = 'Rename'; rn.className = 'rn';
+      rn.addEventListener('click', function () {
+        var inp = document.createElement('input');
+        inp.type = 'text'; inp.value = names[id] || ''; inp.placeholder = 'Name'; inp.maxLength = 60;
+        var done = false;
+        function save() {
+          if (done) return; done = true;
+          var v = inp.value.trim();
+          if (v) names[id] = v; else delete names[id];
+          persistNames(); renderList();
+        }
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') save(); });
+        inp.addEventListener('blur', save);
+        d.replaceChild(inp, t);
+        rn.textContent = 'Save';
+        inp.focus();
+      });
       var b = document.createElement('button'); b.textContent = 'Remove';
-      b.addEventListener('click', function () { ids.splice(i, 1); persist(); refresh(); });
-      d.appendChild(t); d.appendChild(b); list.appendChild(d);
+      b.addEventListener('click', function () { delete names[id]; persistNames(); ids.splice(i, 1); persist(); refresh(); });
+      d.appendChild(t); d.appendChild(rn); d.appendChild(b); list.appendChild(d);
     });
   }
 
