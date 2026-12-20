@@ -172,12 +172,18 @@
 
   function activate(s) {
     s.classList.remove('paused');
-    delete s.dataset.recovered;
+    ['unmuted', 'recovers', 'muted', 'retried'].forEach(function (k) { delete s.dataset[k]; });
     var f = s.querySelector('iframe');
-    if (s.dataset.on !== '1') { ensureLoaded(s, true); return; }   // a fresh load starts at 0:00 and autoplays
-    ensureLoaded(s, true);
-    if (soundOn) cmd(f, 'unMute');
-    kick(f);
+    if (s.dataset.on !== '1') { ensureLoaded(s, true); }   // a fresh load starts at 0:00 and autoplays
+    else { ensureLoaded(s, true); kick(f); }
+    // watchdog: if the player reports it is stuck after 2.5s, reload it fresh once
+    setTimeout(function () {
+      if (s !== active || s.classList.contains('paused') || s.dataset.retried) return;
+      if (s.dataset.state === undefined || ['1', '3'].indexOf(s.dataset.state) > -1) return;
+      s.dataset.retried = '1';
+      s.dataset.on = ''; s.dataset.state = '';
+      ensureLoaded(s, true);
+    }, 2500);
   }
 
   var io = new IntersectionObserver(function (entries) {
@@ -194,16 +200,32 @@
     });
   }, { threshold: [0, 0.6, 1] });
 
-  // if the browser refuses to start a video with sound, drop to muted and play
+  // player events: unmute only once a video is really playing; if the browser objects, fall back to muted playback
+  function stateOf(d) {
+    if (d.event === 'onStateChange' && typeof d.info === 'number') return d.info;
+    if (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number') return d.info.playerState;
+    return null;
+  }
   window.addEventListener('message', function (e) {
     if (typeof e.origin !== 'string' || e.origin.indexOf('youtube') < 0) return;
     var d; try { d = JSON.parse(e.data); } catch (x) { return; }
-    if (!d || d.event !== 'onStateChange' || d.info !== 2 || !active) return;
-    var f = active.querySelector('iframe');
-    if (e.source !== f.contentWindow) return;
-    if (active.classList.contains('paused') || active.dataset.recovered) return;
-    active.dataset.recovered = '1';
-    cmd(f, 'mute'); kick(f);
+    if (!d) return;
+    var st = stateOf(d);
+    if (st === null) return;
+    var s = null, kids = feed.children;
+    for (var k = 0; k < kids.length; k++) {
+      if (kids[k].querySelector('iframe').contentWindow === e.source) { s = kids[k]; break; }
+    }
+    if (!s) return;
+    s.dataset.state = String(st);
+    if (s !== active || s.classList.contains('paused')) return;
+    var f = s.querySelector('iframe');
+    if (st === 1) {
+      if (soundOn && !s.dataset.unmuted) { s.dataset.unmuted = '1'; cmd(f, 'unMute'); }
+    } else if (st === 2) {
+      var n = +s.dataset.recovers || 0;
+      if (n < 3) { s.dataset.recovers = String(n + 1); s.dataset.muted = '1'; cmd(f, 'mute'); kick(f); }
+    }
   });
 
   function makeSlide(id) {
@@ -216,16 +238,13 @@
     f.addEventListener('load', function () {
       if (s.dataset.on !== '1') return;
       try { f.contentWindow.postMessage(JSON.stringify({ event:'listening', id:1, channel:'widget' }), '*'); } catch (e) {}
-      if (s === active) {
-        if (soundOn) setTimeout(function () { cmd(f, 'unMute'); }, 500);
-        kick(f);
-      }
+      if (s === active) kick(f);
     });
     var sh = document.createElement('div'); sh.className = 'shield';
     var pz = document.createElement('div'); pz.className = 'pause';
     pz.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
     sh.addEventListener('click', function () {
-      if (!soundOn) { soundOn = true; cmd(f, 'unMute'); cmd(f, 'playVideo'); return; }
+      if (!soundOn || s.dataset.muted) { soundOn = true; delete s.dataset.muted; cmd(f, 'unMute'); cmd(f, 'playVideo'); return; }
       if (s.classList.contains('paused')) { cmd(f, 'playVideo'); s.classList.remove('paused'); }
       else { cmd(f, 'pauseVideo'); s.classList.add('paused'); }
     });
