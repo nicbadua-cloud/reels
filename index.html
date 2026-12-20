@@ -167,7 +167,7 @@
   var currentId = null;     // video the player is showing
   var srcId = null;         // video named in the player's first page load
   var playerState = null;   // last state YouTube reported
-  var userPaused = false, mutedFallback = false, tried = false, playerMuted = true, refusals = 0;
+  var userPaused = false, mutedFallback = false, tried = false, playerMuted = true, refusals = 0, unmuteAt = 0;
   var showTimer = null, checkTimer = null;
 
   function cmd(func, args) {
@@ -245,12 +245,16 @@
     playerState = st;
     if (st === 1) {
       reveal();
-      if (soundOn && !tried && !mutedFallback && refusals < 2) { tried = true; setMute(false); }
+      if (soundOn && !tried && !mutedFallback && refusals < 2) { tried = true; unmuteAt = Date.now(); setMute(false); }
     } else if (st === 0) {
       if (active && !userPaused) { cmd('seekTo', [0, true]); cmd('playVideo'); }   // loop
     } else if (st === 2) {
-      // paused by itself right after we asked for sound: the iPad said no, so carry on muted
-      if (active && !userPaused && !mutedFallback) { mutedFallback = true; refusals++; setMute(true); kick(); }
+      if (active && !userPaused) {
+        // only a pause right after we asked for sound means the browser said no; otherwise it is just
+        // the brief pause while switching videos, so keep playing and leave the sound alone
+        if (!mutedFallback && Date.now() - unmuteAt < 1500) { mutedFallback = true; refusals++; setMute(true); }
+        kick();
+      }
     }
   });
 
