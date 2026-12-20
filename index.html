@@ -38,10 +38,47 @@
   #add svg { width:20px; height:20px; stroke:#fff; stroke-width:2.4; stroke-linecap:round; fill:none; }
   #add:active, #fs:active { transform:scale(.92); }
   #fs { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
-    right:calc(env(safe-area-inset-right,0px) + 66px); width:40px; height:40px; border-radius:50%;
+    right:calc(env(safe-area-inset-right,0px) + 116px); width:40px; height:40px; border-radius:50%;
     border:0; background:var(--btn); display:none; align-items:center; justify-content:center;
     -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
   #fs svg { width:20px; height:20px; stroke:#fff; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #menuBtn { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
+    right:calc(env(safe-area-inset-right,0px) + 16px); width:40px; height:40px; border-radius:50%;
+    border:0; background:var(--btn); display:flex; align-items:center; justify-content:center;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
+  #menuBtn:active { transform:scale(.92); }
+  #menuBtn svg { width:20px; height:20px; stroke:#fff; stroke-width:2.2; stroke-linecap:round; fill:none; }
+  #lockBtn { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
+    left:calc(env(safe-area-inset-left,0px) + 16px); width:40px; height:40px; border-radius:50%;
+    border:0; background:var(--btn); display:flex; align-items:center; justify-content:center;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
+  #lockBtn.on { background:rgba(255,255,255,.4); }
+  #lockBtn:active { transform:scale(.92); }
+  #lockBtn svg { width:20px; height:20px; stroke:#fff; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+  #closeBtn { position:fixed; z-index:10; top:calc(env(safe-area-inset-top,0px) + 14px);
+    left:calc(env(safe-area-inset-left,0px) + 66px); width:40px; height:40px; border-radius:50%;
+    border:0; background:var(--btn); display:none; align-items:center; justify-content:center;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); padding:0; cursor:pointer; }
+  #closeBtn:active { transform:scale(.92); }
+  #closeBtn svg { width:18px; height:18px; stroke:#fff; stroke-width:2.4; stroke-linecap:round; fill:none; }
+  #menuBack { position:fixed; inset:0; z-index:11; display:none; }
+  /* everything now lives in the menu; the separate buttons stay in the page only so the menu can use them */
+  #add, #fs, #lockBtn, #closeBtn { display:none !important; }
+  #menuPanel { position:absolute; top:calc(env(safe-area-inset-top,0px) + 62px);
+    right:calc(env(safe-area-inset-right,0px) + 16px); min-width:170px; background:var(--panel);
+    border:1px solid var(--line); border-radius:14px; padding:6px; }
+  #menuPanel button { display:block; width:100%; text-align:left; border:0; background:none; color:#fff;
+    font-size:16px; padding:12px 14px; border-radius:9px; cursor:pointer; }
+  #menuPanel button.on { background:rgba(255,255,255,.12); }
+  #grid { position:fixed; inset:0; z-index:8; display:none; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    background:#000; align-content:start; --gap:8px; gap:var(--gap);
+    /* 3 columns x 2 rows fill the screen in landscape (2 x 3 in portrait), so 6 thumbnails show before any scrolling */
+    grid-template-columns:repeat(3,1fr); grid-auto-rows:calc((100% - var(--gap)) / 2);
+    padding:calc(env(safe-area-inset-top,0px) + 66px) 12px calc(env(safe-area-inset-bottom,0px) + 12px); }
+  @media (orientation:portrait) { #grid { grid-template-columns:repeat(2,1fr); grid-auto-rows:calc((100% - var(--gap) * 2) / 3); } }
+  .thumb { padding:0; border:0; border-radius:10px; overflow:hidden; width:100%; height:100%; background:#1c1c1e; cursor:pointer; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb:active { opacity:.7; }
   #empty { position:fixed; inset:0; display:none; align-items:center; justify-content:center;
     text-align:center; color:rgba(255,255,255,.7); font-size:18px; padding:40px; pointer-events:none; }
   #sheet { position:fixed; inset:0; z-index:20; display:none; align-items:flex-start; justify-content:flex-end;
@@ -68,6 +105,11 @@
 <div id="feed"></div>
 <div id="empty">Tap the + in the top right and paste a YouTube link</div>
 <button id="add" aria-label="Add YouTube link"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+<button id="closeBtn" aria-label="Close video"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+<button id="lockBtn" aria-label="Lock to this video"><svg viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="8" rx="2"/><path id="lockPath" d="M7 9V6a3 3 0 0 1 5.6-1.5"/></svg></button>
+<div id="grid"></div>
+<button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
+<div id="menuBack"><div id="menuPanel"></div></div>
 <button id="fs" aria-label="Full screen"><svg viewBox="0 0 20 20"><path id="fsPath" d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
 
 <div id="sheet">
@@ -226,7 +268,7 @@
       var d = document.createElement('div'); d.className = 'item';
       var t = document.createElement('span'); t.textContent = 'youtu.be/' + id;
       var b = document.createElement('button'); b.textContent = 'Remove';
-      b.addEventListener('click', function () { ids.splice(i, 1); persist(); render(); });
+      b.addEventListener('click', function () { ids.splice(i, 1); persist(); refresh(); });
       d.appendChild(t); d.appendChild(b); list.appendChild(d);
     });
   }
@@ -243,7 +285,7 @@
     soundOn = true;           // tapping Add is a user gesture
     link.value = '';
     closeSheet();
-    render();
+    refresh();
   }
 
   document.getElementById('add').addEventListener('click', openSheet);
@@ -273,6 +315,89 @@
     document.addEventListener('fullscreenchange', syncFs);
     document.addEventListener('webkitfullscreenchange', syncFs);
   }
+
+  /* menu: switch between the reels feed and a thumbnails-only grid */
+  var mode = 'reels', resumeIndex = 0;
+  var grid = document.getElementById('grid');
+  var closeBtn = document.getElementById('closeBtn');
+  var lockBtn = document.getElementById('lockBtn'), lockPath = document.getElementById('lockPath');
+  var locked = false;
+  function setLock(v) {
+    locked = v;
+    feed.style.overflowY = v ? 'hidden' : 'scroll';   // locked: swiping no longer changes the video
+    feed.style.touchAction = v ? 'none' : '';
+    lockBtn.classList.toggle('on', v);
+    lockPath.setAttribute('d', v ? 'M7 9V6a3 3 0 0 1 6 0v3' : 'M7 9V6a3 3 0 0 1 5.6-1.5');
+  }
+  lockBtn.addEventListener('click', function () { setLock(!locked); });
+  var menuBtn = document.getElementById('menuBtn'), menuBack = document.getElementById('menuBack');
+
+  function curIndex() {
+    var n = ids.length; if (n < 2) return 0;
+    var pos = Math.round(feed.scrollTop / feed.clientHeight);
+    return ((pos - 1) % n + n) % n;
+  }
+  function renderGrid() {
+    grid.innerHTML = '';
+    ids.forEach(function (id, i) {
+      var b = document.createElement('button'); b.className = 'thumb'; b.setAttribute('aria-label', 'Play video ' + (i + 1));
+      var im = document.createElement('img'); im.src = 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg'; im.alt = ''; im.loading = 'lazy';
+      b.appendChild(im);
+      b.addEventListener('click', function () { soundOn = true; showReels(i, true); });
+      grid.appendChild(b);
+    });
+    empty.style.display = ids.length ? 'none' : 'flex';
+    renderList();
+  }
+  function showGrid() {
+    if (mode === 'grid') return;
+    resumeIndex = curIndex();
+    mode = 'grid';
+    closeBtn.style.display = 'none';
+    lockBtn.style.display = 'none'; setLock(false);
+    io.disconnect(); active = null; loaded = []; feed.innerHTML = '';   // stops any playing video
+    grid.style.display = 'grid';
+    renderGrid();
+  }
+  function showReels(i, viewer) {
+    mode = 'reels';
+    closeBtn.style.display = viewer ? 'flex' : 'none';
+    lockBtn.style.display = 'flex';
+    grid.style.display = 'none';
+    render();
+    var n = ids.length;
+    var idx = (typeof i === 'number') ? i : resumeIndex;
+    if (idx >= n) idx = 0;
+    goTo(n > 1 ? idx + 1 : 0);
+  }
+  function refresh() { if (mode === 'grid') renderGrid(); else render(); }
+
+  function menuItems() {
+    var items = [];
+    items.push({ label: 'Reels', on: mode === 'reels', run: function () { if (mode === 'grid') showReels(); } });
+    items.push({ label: 'Thumbnails', on: mode === 'grid', run: showGrid });
+    items.push({ label: 'Add video', run: openSheet });
+    if (mode === 'reels') items.push({ label: locked ? 'Unlock swiping' : 'Lock to this video', run: function () { setLock(!locked); } });
+    if (mode === 'reels' && closeBtn.style.display === 'flex') items.push({ label: 'Close video', run: showGrid });
+    if (reqFs && !standalone) items.push({ label: inFs() ? 'Exit full screen' : 'Full screen', run: function () { fsBtn.click(); } });
+    return items;
+  }
+  function setMenu(open) {
+    menuBack.style.display = open ? 'block' : 'none';
+    if (!open) return;
+    var panel = document.getElementById('menuPanel');
+    panel.innerHTML = '';
+    menuItems().forEach(function (it) {
+      var b = document.createElement('button');
+      b.textContent = it.label;
+      if (it.on) b.className = 'on';
+      b.addEventListener('click', function () { setMenu(false); it.run(); });
+      panel.appendChild(b);
+    });
+  }
+  menuBtn.addEventListener('click', function () { setMenu(menuBack.style.display !== 'block'); });
+  closeBtn.addEventListener('click', function () { showGrid(); });
+  menuBack.addEventListener('click', function (e) { if (e.target === menuBack) setMenu(false); });
 
   load(); render();
 })();
