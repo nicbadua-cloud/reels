@@ -84,6 +84,9 @@
   .thumb { padding:0; border:0; border-radius:10px; overflow:hidden; width:100%; height:100%; background:#1c1c1e; cursor:pointer; }
   .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
   .thumb:active { opacity:.7; }
+  #start { position:fixed; inset:0; z-index:7; display:none; flex-direction:column; align-items:center;
+    justify-content:center; gap:16px; background:#000; color:rgba(255,255,255,.85); font-size:20px; cursor:pointer; }
+  #start svg { width:84px; height:84px; fill:rgba(255,255,255,.9); }
   #empty { position:fixed; inset:0; display:none; align-items:center; justify-content:center;
     text-align:center; color:rgba(255,255,255,.7); font-size:18px; padding:40px; pointer-events:none; }
   #sheet { position:fixed; inset:0; z-index:20; display:none; align-items:flex-start; justify-content:flex-end;
@@ -115,6 +118,7 @@
 <button id="add" aria-label="Add YouTube link"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
 <button id="closeBtn" aria-label="Close video"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
 <button id="lockBtn" aria-label="Lock to this video"><svg viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="8" rx="2"/><path id="lockPath" d="M7 9V6a3 3 0 0 1 5.6-1.5"/></svg></button>
+<div id="start"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><div>Tap to start</div></div>
 <div id="grid"></div>
 <button id="menuBtn" aria-label="Menu"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
 <div id="menuBack"><div id="menuPanel"></div></div>
@@ -176,7 +180,7 @@
   function embedSrc(id) {
     var o = (location.origin && location.origin !== 'null') ? '&origin=' + encodeURIComponent(location.origin) : '';
     return 'https://www.youtube-nocookie.com/embed/' + id +
-      '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1' + o;
+      '?autoplay=1&mute=' + (soundOn ? 0 : 1) + '&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&disablekb=1&enablejsapi=1' + o;
   }
 
   player.addEventListener('load', function () {
@@ -198,7 +202,7 @@
     currentId = id;
     player.style.opacity = 0;
     showTimer = setTimeout(reveal, 3500);   // never leave the screen black for long
-    if (!player.getAttribute('src')) { ready = false; srcId = id; player.src = embedSrc(id); checkTimer = setTimeout(rescue, 3000); return; }
+    if (!player.getAttribute('src')) { ready = false; srcId = id; playerMuted = !soundOn; player.src = embedSrc(id); checkTimer = setTimeout(rescue, 3000); return; }
     if (!ready) return;               // loads as soon as the player is ready
     cmd('loadVideoById', [id, 0]);
     kick();
@@ -343,7 +347,7 @@
     ids = ids.filter(function (x) { return x !== id; });
     ids.unshift(id);
     persist();
-    soundOn = true;           // tapping Add is a user gesture
+    soundOn = true; begin();           // tapping Add is a user gesture
     link.value = '';
     closeSheet();
     refresh();
@@ -422,6 +426,7 @@
   }
   function showReels(i, viewer) {
     mode = 'reels';
+    begin();
     closeBtn.style.display = viewer ? 'flex' : 'none';
     lockBtn.style.display = 'flex';
     grid.style.display = 'none';
@@ -431,7 +436,11 @@
     if (idx >= n) idx = 0;
     goTo(n > 1 ? idx + 1 : 0);
   }
-  function refresh() { if (mode === 'grid') renderGrid(); else render(); }
+  function refresh() {
+    if (mode === 'grid') renderGrid();
+    else if (!started) { renderList(); if (!ids.length) { begin(); render(); } }   // don't start playing before the first tap
+    else render();
+  }
 
   function menuItems() {
     var items = [];
@@ -460,7 +469,13 @@
   closeBtn.addEventListener('click', function () { showGrid(); });
   menuBack.addEventListener('click', function (e) { if (e.target === menuBack) setMenu(false); });
 
-  load(); render();
+  /* start screen: the first tap is the browser's permission to play with sound */
+  var started = false, startEl = document.getElementById('start');
+  function begin() { started = true; startEl.style.display = 'none'; }
+  startEl.addEventListener('click', function () { begin(); soundOn = true; render(); });
+
+  load();
+  if (ids.length) { startEl.style.display = 'flex'; renderList(); } else { begin(); render(); }
 })();
 </script>
 </body>
