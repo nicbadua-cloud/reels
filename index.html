@@ -170,7 +170,7 @@
   var currentId = null;     // video the player is showing
   var srcId = null;         // video named in the player's first page load
   var playerState = null;   // last state YouTube reported
-  var userPaused = false, mutedFallback = false, tried = false, playerMuted = true, refusals = 0, unmuteAt = 0;
+  var userPaused = false, mutedFallback = false, tried = false, playerMuted = true, refusals = 0, unmuteAt = 0, lateMuted = false, refuseTimer = null;
   var showTimer = null, checkTimer = null;
 
   function cmd(func, args) {
@@ -203,8 +203,8 @@
   // show a video from 0:00 in the shared player
   function playId(id) {
     if (id === currentId) return;     // same video (e.g. the loop-around jump): carry on
-    userPaused = false; mutedFallback = false; tried = false;
-    clearTimeout(showTimer); clearTimeout(checkTimer);
+    userPaused = false; mutedFallback = false; tried = false; lateMuted = false;
+    clearTimeout(showTimer); clearTimeout(checkTimer); clearTimeout(refuseTimer);
     currentId = id;
     clearTimeout(reveal.t);
     poster.src = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'; poster.style.opacity = 1;
@@ -229,7 +229,7 @@
   function rescue(late) {
     if (!active || userPaused || playerState === null) return;
     if (playerState === 1 || playerState === 3) return;
-    if (late === true) { mutedFallback = true; setMute(true); }
+    if (late === true) { mutedFallback = true; lateMuted = true; setMute(true); }
     kick();
     if (late !== true) checkTimer = setTimeout(function () { rescue(true); }, 4500);
   }
@@ -254,15 +254,23 @@
     playerState = st;
     if (st === 1) {
       reveal();
-      if (soundOn && !tried && !mutedFallback && refusals < 2) { tried = true; unmuteAt = Date.now(); setMute(false); }
+      // a video muted only because it was slow to start gets another chance at sound once it is really playing
+      if (lateMuted && soundOn && refusals < 2) { lateMuted = false; mutedFallback = false; tried = true; unmuteAt = Date.now(); setMute(false); }
+      else if (soundOn && !tried && !mutedFallback && refusals < 2) { tried = true; unmuteAt = Date.now(); setMute(false); }
     } else if (st === 0) {
       if (active && !userPaused) { cmd('seekTo', [0, true]); cmd('playVideo'); }   // loop
     } else if (st === 2) {
       if (active && !userPaused) {
-        // only a pause right after we asked for sound means the browser said no; otherwise it is just
-        // the brief pause while switching videos, so keep playing and leave the sound alone
-        if (!mutedFallback && Date.now() - unmuteAt < 1500) { mutedFallback = true; refusals++; setMute(true); }
-        kick();
+        kick();   // a brief pause while videos switch (or an ad hands over) resumes by itself
+        // only if it stays paused soon after we asked for sound did the browser say no
+        if (!mutedFallback && Date.now() - unmuteAt < 1500) {
+          clearTimeout(refuseTimer);
+          refuseTimer = setTimeout(function () {
+            if (active && !userPaused && !mutedFallback && playerState !== 1 && playerState !== 3) {
+              mutedFallback = true; refusals++; setMute(true); kick();
+            }
+          }, 900);
+        }
       }
     }
   });
